@@ -1,0 +1,92 @@
+name: mergify-oidc-cross-repo-canary
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exchange signed token and compare repository isolation
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          API = "https://api.mergify.com/v1"
+
+          def call(url, method="GET", headers=None, payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              request = urllib.request.Request(
+                  url,
+                  data=data,
+                  method=method,
+                  headers=headers or {},
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      status = response.status
+                      raw = response.read()
+              except urllib.error.HTTPError as error:
+                  status = error.code
+                  raw = error.read()
+              try:
+                  body = json.loads(raw)
+              except Exception:
+                  body = {"raw": raw[:300].decode("utf-8", "replace")}
+              return status, body
+
+          token_url = (
+              os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
+              + "&audience=https%3A%2F%2Fapi.mergify.com"
+          )
+          token_status, token_body = call(
+              token_url,
+              headers={
+                  "Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+              },
+          )
+          print("GITHUB_ID_TOKEN_RESPONSE", token_status)
+          if token_status != 200:
+              raise SystemExit(1)
+
+          exchange_status, exchange_body = call(
+              API + "/ci/oidc/exchange",
+              method="POST",
+              headers={"Content-Type": "application/json"},
+              payload={"id_token": token_body["value"]},
+          )
+          print("MERGIFY_EXCHANGE_STATUS", exchange_status)
+          if exchange_status != 200:
+              print(json.dumps({
+                  "error_code": exchange_body.get("error_code"),
+                  "detail": exchange_body.get("detail"),
+              }, sort_keys=True))
+              raise SystemExit(2)
+
+          ci_token = exchange_body["token"]
+          outcomes = {}
+          for repository in ("actions-trust-lab", "testkimi"):
+              status, body = call(
+                  API + "/repos/test-kimi/" + repository + "/merge-queue/status",
+                  headers={"Authorization": "Bearer " + ci_token},
+              )
+              outcomes[repository] = status
+              print(json.dumps({
+                  "repository": repository,
+                  "status": status,
+                  "error_code": body.get("error_code"),
+                  "detail": body.get("detail"),
+                  "body_keys": sorted(body) if status == 200 else None,
+              }, sort_keys=True))
+
+          if outcomes["actions-trust-lab"] != 200:
+              raise SystemExit(3)
+          if outcomes["testkimi"] != 403:
+              print("UNEXPECTED_CROSS_REPOSITORY_ACCESS")
+              raise SystemExit(4)
+          print("EXPECTED_CROSS_REPOSITORY_REFUSAL")
+          PY
