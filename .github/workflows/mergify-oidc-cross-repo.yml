@@ -14,6 +14,7 @@ jobs:
           import json
           import os
           import subprocess
+          import time
 
           API = "https://api.mergify.com/v1"
 
@@ -63,24 +64,37 @@ jobs:
               raise SystemExit(2)
 
           ci_token = exchange_body["token"]
+          endpoints = [
+              ("merge_queue", "/repos/test-kimi/{repository}/merge-queue/status"),
+              ("tests_runs", "/ci/test-kimi/repositories/{repository}/tests/runs"),
+              ("quarantines", "/ci/test-kimi/repositories/{repository}/quarantines"),
+              ("test_states", "/ci/test-kimi/repositories/{repository}/test-states"),
+          ]
           outcomes = {}
           for repository in ("actions-trust-lab", "testkimi"):
-              status, body = call(
-                  API + "/repos/test-kimi/" + repository + "/merge-queue/status",
-                  headers={"Authorization": "Bearer " + ci_token},
-              )
-              outcomes[repository] = status
-              print(json.dumps({
-                  "repository": repository,
-                  "status": status,
-                  "error_code": body.get("error_code"),
-                  "detail": body.get("detail"),
-                  "body_keys": sorted(body) if status == 200 else None,
-              }, sort_keys=True))
+              for name, template in endpoints:
+                  status, body = call(
+                      API + template.format(repository=repository),
+                      headers={"Authorization": "Bearer " + ci_token},
+                  )
+                  outcomes[(repository, name)] = status
+                  print(json.dumps({
+                      "repository": repository,
+                      "endpoint": name,
+                      "status": status,
+                      "error_code": body.get("error_code"),
+                      "detail": body.get("detail"),
+                      "body_keys": sorted(body) if status == 200 else None,
+                      "list_counts": {
+                          key: len(value) for key, value in body.items()
+                          if isinstance(value, list)
+                      } if status == 200 else None,
+                  }, sort_keys=True))
+                  time.sleep(0.35)
 
-          if outcomes["actions-trust-lab"] != 200:
+          if outcomes[("actions-trust-lab", "merge_queue")] != 200:
               raise SystemExit(3)
-          if outcomes["testkimi"] != 403:
+          if any(status != 403 for (repository, name), status in outcomes.items() if repository == "testkimi"):
               print("UNEXPECTED_CROSS_REPOSITORY_ACCESS")
               raise SystemExit(4)
           print("EXPECTED_CROSS_REPOSITORY_REFUSAL")
