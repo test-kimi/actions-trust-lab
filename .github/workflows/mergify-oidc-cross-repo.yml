@@ -13,31 +13,26 @@ jobs:
           python3 - <<'PY'
           import json
           import os
-          import urllib.error
-          import urllib.request
+          import subprocess
 
           API = "https://api.mergify.com/v1"
 
           def call(url, method="GET", headers=None, payload=None):
-              data = None if payload is None else json.dumps(payload).encode()
-              request = urllib.request.Request(
-                  url,
-                  data=data,
-                  method=method,
-                  headers=headers or {},
-              )
-              try:
-                  with urllib.request.urlopen(request, timeout=30) as response:
-                      status = response.status
-                      raw = response.read()
-              except urllib.error.HTTPError as error:
-                  status = error.code
-                  raw = error.read()
+              command = ["curl", "-sS", "--max-time", "30", "-X", method]
+              for key, value in (headers or {}).items():
+                  command.extend(["-H", key + ": " + value])
+              if payload is not None:
+                  command.extend(["--data", json.dumps(payload)])
+              command.extend(["-w", "\n%{http_code}", url])
+              completed = subprocess.run(command, capture_output=True, text=True)
+              if completed.returncode != 0:
+                  return 0, {"raw": completed.stderr[:300]}
+              raw, status_text = completed.stdout.rsplit("\n", 1)
               try:
                   body = json.loads(raw)
               except Exception:
-                  body = {"raw": raw[:300].decode("utf-8", "replace")}
-              return status, body
+                  body = {"raw": raw[:300]}
+              return int(status_text), body
 
           token_url = (
               os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
