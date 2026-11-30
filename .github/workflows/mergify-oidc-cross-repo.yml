@@ -62,8 +62,8 @@ jobs:
           print("MERGIFY_EXCHANGE_STATUS", exchange_status)
           if exchange_status != 200:
               print(json.dumps({
-                  "error_code": exchange_body.get("error_code"),
-                  "detail": exchange_body.get("detail"),
+                  key: ("[redacted]" if any(word in key.lower() for word in ("token", "secret", "assertion")) else value)
+                  for key, value in exchange_body.items()
               }, sort_keys=True))
               raise SystemExit(2)
 
