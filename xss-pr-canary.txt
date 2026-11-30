@@ -1,0 +1,1 @@
+Harmless XSS rendering canary.
