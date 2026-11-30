@@ -92,7 +92,29 @@ jobs:
                   }, sort_keys=True))
                   time.sleep(0.35)
 
+              status, body = call(
+                  API + "/repos/test-kimi/" + repository + "/commits/" + os.environ["GITHUB_SHA"] + "/scopes",
+                  method="PUT",
+                  headers={
+                      "Authorization": "Bearer " + ci_token,
+                      "Content-Type": "application/json",
+                  },
+                  payload={"scopes": ["oidc-cross-repo-canary-20261201"], "all_scopes": False},
+              )
+              outcomes[(repository, "write_scopes")] = status
+              print(json.dumps({
+                  "repository": repository,
+                  "endpoint": "write_scopes",
+                  "status": status,
+                  "error_code": body.get("error_code"),
+                  "detail": body.get("detail"),
+                  "body": body if status < 300 else None,
+              }, sort_keys=True))
+              time.sleep(0.35)
+
           if outcomes[("actions-trust-lab", "merge_queue")] != 200:
+              raise SystemExit(3)
+          if outcomes[("actions-trust-lab", "write_scopes")] // 100 != 2:
               raise SystemExit(3)
           if any(status != 403 for (repository, name), status in outcomes.items() if repository == "testkimi"):
               print("UNEXPECTED_CROSS_REPOSITORY_ACCESS")
