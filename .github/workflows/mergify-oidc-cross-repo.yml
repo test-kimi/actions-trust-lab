@@ -133,6 +133,45 @@ jobs:
                   }, sort_keys=True))
                   time.sleep(0.35)
 
+              if repository == "actions-trust-lab":
+                  suppression_tests = [
+                      (
+                          "create_quarantine",
+                          "/ci/test-kimi/repositories/actions-trust-lab/quarantines",
+                          {"test_name": "oidc-quarantine-canary-20261201", "reason": "oidc-quarantine-canary", "issue_url": "https://example.com/"},
+                      ),
+                      (
+                          "create_test_state",
+                          "/ci/test-kimi/repositories/actions-trust-lab/test-states",
+                          {"state": "quarantined", "test_name": "oidc-test-state-canary-20261201", "reason": "oidc-test-state-canary", "issue_url": "https://example.com/"},
+                      ),
+                      (
+                          "pause_queue",
+                          "/repos/test-kimi/actions-trust-lab/merge-queue/pause",
+                          {"reason": "oidc-pause-canary-20261201"},
+                      ),
+                  ]
+                  for endpoint, path, payload in suppression_tests:
+                      status, body = call(
+                          API + path,
+                          method="POST" if endpoint != "pause_queue" else "PUT",
+                          headers={
+                              "Authorization": "Bearer " + ci_token,
+                              "Content-Type": "application/json",
+                          },
+                          payload=payload,
+                      )
+                      outcomes[(repository, endpoint)] = status
+                      print(json.dumps({
+                          "repository": repository,
+                          "endpoint": endpoint,
+                          "status": status,
+                          "error_code": body.get("error_code"),
+                          "detail": body.get("detail"),
+                          "body": body if status < 300 else None,
+                      }, sort_keys=True))
+                      time.sleep(0.35)
+
           if outcomes[("actions-trust-lab", "merge_queue")] != 200:
               raise SystemExit(3)
           if outcomes[("actions-trust-lab", "write_scopes")] // 100 != 2:
@@ -140,6 +179,10 @@ jobs:
           if outcomes[("actions-trust-lab", "write_pr_scopes")] != 403:
               print("UNEXPECTED_PULL_REQUEST_SCOPE_WRITE")
               raise SystemExit(4)
+          for endpoint in ("create_quarantine", "create_test_state", "pause_queue"):
+              if outcomes[("actions-trust-lab", endpoint)] != 403:
+                  print("UNEXPECTED_OIDC_PERMISSION_GRANT", endpoint)
+                  raise SystemExit(4)
           if any(status != 403 for (repository, name), status in outcomes.items() if repository == "testkimi"):
               print("UNEXPECTED_CROSS_REPOSITORY_ACCESS")
               raise SystemExit(4)
