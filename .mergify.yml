@@ -5,7 +5,7 @@ queue_rules:
 commands_restrictions:
   queue:
     conditions:
-      - sender = huh0x
+      - sender = no-such-user-20261201
   requeue:
     conditions:
-      - sender = huh0x
+      - sender = no-such-user-20261201
