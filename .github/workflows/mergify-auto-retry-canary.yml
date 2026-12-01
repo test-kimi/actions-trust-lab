@@ -1,0 +1,13 @@
+name: mergify-auto-retry-canary
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fail-once-for-quota-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail with a unique synthetic marker
+        run: |
+          echo "MERGIFY_AUTO_RETRY_QUOTA_CANARY_20261201"
+          exit 1
