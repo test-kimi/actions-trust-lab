@@ -40,7 +40,7 @@ jobs:
               print(json.dumps({"job": os.environ["JOB_LABEL"], "exchange_status": exchange_status, "body": exchange_body}))
               raise SystemExit(1)
           status, body = call(
-              "https://api.mergify.com/v1/repos/test-kimi/actions-trust-lab/merge-queue/status",
+              "https://api.mergify.com/v1/repos/test-kimi/actions-trust-lab/scheduled_freeze",
               headers={"Authorization": "Bearer " + exchange_body["token"]},
           )
           print(json.dumps({"job": os.environ["JOB_LABEL"], "exchange_status": exchange_status, "queue_status": status, "error_code": body.get("error_code"), "detail": body.get("detail")}, sort_keys=True))
@@ -83,7 +83,7 @@ jobs:
               print(json.dumps({"job": os.environ["JOB_LABEL"], "exchange_status": exchange_status, "body": exchange_body}))
               raise SystemExit(1)
           status, body = call(
-              "https://api.mergify.com/v1/repos/test-kimi/actions-trust-lab/merge-queue/status",
+              "https://api.mergify.com/v1/repos/test-kimi/actions-trust-lab/scheduled_freeze",
               headers={"Authorization": "Bearer " + exchange_body["token"]},
           )
           print(json.dumps({"job": os.environ["JOB_LABEL"], "exchange_status": exchange_status, "queue_status": status, "error_code": body.get("error_code"), "detail": body.get("detail")}, sort_keys=True))
