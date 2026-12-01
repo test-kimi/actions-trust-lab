@@ -6,3 +6,6 @@ commands_restrictions:
   queue:
     conditions:
       - sender = huh0x
+  requeue:
+    conditions:
+      - sender = huh0x
