@@ -34,7 +34,7 @@ jobs:
           export PATH="/tmp/mergify-cli:$PATH"
           git config user.name "huh0x"
           git config user.email "huh0x@users.noreply.github.com"
-          PREFIX="mergify/huh0x/security-stack-${GITHUB_RUN_ID}/"
+          PREFIX="mergify/huh0x/security-stack-${GITHUB_RUN_ID}"
           ARGS=(--author huh0x --token "$GITHUB_TOKEN" --repository "$GITHUB_REPOSITORY" --trunk origin/main --branch-prefix "$PREFIX" --skip-rebase --no-github-native --no-revision-history)
           mergify stack new "security-stack-${GITHUB_RUN_ID}" --base origin/main
           mergify stack hooks --setup
