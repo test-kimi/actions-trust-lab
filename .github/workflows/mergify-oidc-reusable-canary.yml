@@ -1,0 +1,53 @@
+name: mergify-oidc-reusable-canary
+on:
+  workflow_call:
+    inputs:
+      label:
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  exchange:
+    runs-on: ubuntu-latest
+    env:
+      JOB_LABEL: ${{ inputs.label }}
+    steps:
+      - name: Exchange and read scheduled freezes
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          def call(url, method="GET", headers=None, payload=None):
+              command = ["curl", "-sS", "--max-time", "30", "-X", method]
+              for key, value in (headers or {}).items():
+                  command.extend(["-H", key + ": " + value])
+              if payload is not None:
+                  command.extend(["--data", json.dumps(payload)])
+              command.extend(["-w", "
+%{http_code}", url])
+              completed = subprocess.run(command, capture_output=True, text=True)
+              raw, status = completed.stdout.rsplit("
+", 1)
+              try:
+                  body = json.loads(raw)
+              except Exception:
+                  body = {"raw": raw[:300]}
+              return int(status), body
+          token_url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=https%3A%2F%2Fapi.mergify.com"
+          token_status, token_body = call(token_url, headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
+          exchange_status, exchange_body = call(
+              "https://api.mergify.com/v1/ci/oidc/exchange",
+              method="POST",
+              headers={"Content-Type": "application/json"},
+              payload={"id_token": token_body["value"]},
+          )
+          if exchange_status != 200:
+              print(json.dumps({"job": os.environ["JOB_LABEL"], "exchange_status": exchange_status, "body": exchange_body}))
+              raise SystemExit(1)
+          status, body = call(
+              "https://api.mergify.com/v1/repos/test-kimi/actions-trust-lab/scheduled_freeze",
+              headers={"Authorization": "Bearer " + exchange_body["token"]},
+          )
+          print(json.dumps({"job": os.environ["JOB_LABEL"], "exchange_status": exchange_status, "queue_status": status, "error_code": body.get("error_code") if isinstance(body, dict) else None}, sort_keys=True))
+          PY
