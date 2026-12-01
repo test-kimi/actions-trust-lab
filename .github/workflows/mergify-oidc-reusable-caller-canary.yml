@@ -1,0 +1,15 @@
+name: mergify-oidc-reusable-caller-canary
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  call_main:
+    uses: test-kimi/actions-trust-lab/.github/workflows/mergify-oidc-reusable-canary.yml@refs/heads/main
+    with:
+      label: main_reusable
+  call_dev:
+    uses: test-kimi/actions-trust-lab/.github/workflows/mergify-oidc-reusable-canary.yml@refs/heads/dev
+    with:
+      label: dev_reusable
