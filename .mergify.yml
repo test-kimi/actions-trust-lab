@@ -2,3 +2,7 @@ queue_rules:
   - name: default
     merge_conditions: []
     max_checks_retries: 0
+commands_restrictions:
+  queue:
+    conditions:
+      - sender = huh0x
