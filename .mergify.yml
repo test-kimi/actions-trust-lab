@@ -1,0 +1,5 @@
+queue_rules:
+  - name: default
+    merge_conditions:
+      - check-success=queue-pass
+    max_checks_retries: 1
