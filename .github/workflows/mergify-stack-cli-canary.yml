@@ -35,7 +35,7 @@ jobs:
           git config user.name "huh0x"
           git config user.email "huh0x@users.noreply.github.com"
           PREFIX="mergify/huh0x/security-stack-${GITHUB_RUN_ID}/"
-          ARGS=(--token "$GITHUB_TOKEN" --repository "$GITHUB_REPOSITORY" --trunk origin/main --branch-prefix "$PREFIX" --skip-rebase --no-github-native --no-revision-history)
+          ARGS=(--author huh0x --token "$GITHUB_TOKEN" --repository "$GITHUB_REPOSITORY" --trunk origin/main --branch-prefix "$PREFIX" --skip-rebase --no-github-native --no-revision-history)
           mergify stack new "security-stack-${GITHUB_RUN_ID}" --base origin/main
           printf "MERGIFY_STACK_ONE_CANARY_%s\n" "$GITHUB_RUN_ID" > "stack-${GITHUB_RUN_ID}-one.txt"
           git add "stack-${GITHUB_RUN_ID}-one.txt"
@@ -46,5 +46,5 @@ jobs:
           mergify stack push "${ARGS[@]}" --draft --dry-run
           if [[ "$EXECUTE" == "true" ]]; then
             mergify stack push "${ARGS[@]}" --draft
-            mergify stack list --token "$GITHUB_TOKEN" --repository "$GITHUB_REPOSITORY" --trunk origin/main --branch-prefix "$PREFIX" --json
+            mergify stack list --author huh0x --token "$GITHUB_TOKEN" --repository "$GITHUB_REPOSITORY" --trunk origin/main --branch-prefix "$PREFIX" --json
           fi
