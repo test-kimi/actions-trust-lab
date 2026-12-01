@@ -1,0 +1,13 @@
+name: mergify-auto-retry-canary-b
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fail-for-third-rule-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail with a distinct synthetic marker
+        run: |
+          echo "MERGIFY_AUTO_RETRY_THIRD_RULE_CANARY_20261201"
+          exit 1
