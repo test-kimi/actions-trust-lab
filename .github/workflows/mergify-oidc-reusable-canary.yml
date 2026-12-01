@@ -24,11 +24,9 @@ jobs:
                   command.extend(["-H", key + ": " + value])
               if payload is not None:
                   command.extend(["--data", json.dumps(payload)])
-              command.extend(["-w", "
-%{http_code}", url])
+              command.extend(["-w", "\n%{http_code}", url])
               completed = subprocess.run(command, capture_output=True, text=True)
-              raw, status = completed.stdout.rsplit("
-", 1)
+              raw, status = completed.stdout.rsplit("\n", 1)
               try:
                   body = json.loads(raw)
               except Exception:
