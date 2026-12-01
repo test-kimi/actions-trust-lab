@@ -37,6 +37,7 @@ jobs:
           PREFIX="mergify/huh0x/security-stack-${GITHUB_RUN_ID}/"
           ARGS=(--author huh0x --token "$GITHUB_TOKEN" --repository "$GITHUB_REPOSITORY" --trunk origin/main --branch-prefix "$PREFIX" --skip-rebase --no-github-native --no-revision-history)
           mergify stack new "security-stack-${GITHUB_RUN_ID}" --base origin/main
+          mergify stack hooks --setup
           printf "MERGIFY_STACK_ONE_CANARY_%s\n" "$GITHUB_RUN_ID" > "stack-${GITHUB_RUN_ID}-one.txt"
           git add "stack-${GITHUB_RUN_ID}-one.txt"
           git commit -m "Security stack canary one ${GITHUB_RUN_ID}"
