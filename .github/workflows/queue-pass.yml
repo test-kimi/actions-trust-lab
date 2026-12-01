@@ -1,0 +1,13 @@
+name: queue-pass
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  queue-pass:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pass after a bounded delay
+        run: |
+          echo "MERGIFY_QUEUE_BRANCH_EDIT_CANARY_20261201"
+          sleep 45
