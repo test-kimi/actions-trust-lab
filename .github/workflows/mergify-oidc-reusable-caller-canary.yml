@@ -6,10 +6,10 @@ permissions:
   id-token: write
 jobs:
   call_main:
-    uses: test-kimi/actions-trust-lab/.github/workflows/mergify-oidc-reusable-canary.yml@refs/heads/main
+    uses: test-kimi/actions-trust-lab/.github/workflows/mergify-oidc-reusable-canary.yml@main
     with:
       label: main_reusable
   call_dev:
-    uses: test-kimi/actions-trust-lab/.github/workflows/mergify-oidc-reusable-canary.yml@refs/heads/dev
+    uses: test-kimi/actions-trust-lab/.github/workflows/mergify-oidc-reusable-canary.yml@dev
     with:
       label: dev_reusable
