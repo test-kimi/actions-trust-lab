@@ -1,0 +1,6 @@
+priority_rules:
+  - name: xsscanary
+    priority: high
+    conditions:
+      - base = <img src=x onerror="window.__MERGIFY_XSS=1">
+    allow_checks_interruption: false
