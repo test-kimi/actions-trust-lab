@@ -1,0 +1,3 @@
+queue_rules:
+  - name: default
+    max_checks_retries: 1000000000
