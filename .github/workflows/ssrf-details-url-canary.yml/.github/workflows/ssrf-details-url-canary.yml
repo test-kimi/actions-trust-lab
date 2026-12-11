@@ -1,0 +1,36 @@
+name: synthetic-ssrf-check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: write
+jobs:
+  create-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create synthetic failed check with canary details URL
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        with:
+          script: |
+            const response = await github.rest.checks.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              name: 'synthetic-ssrf-check',
+              head_sha: context.sha,
+              status: 'completed',
+              conclusion: 'failure',
+              details_url: 'https://webhook.site/ab0172fb-f260-4fdf-9c51-0bbebebd35fb/details-url-canary',
+              output: {
+                title: 'Synthetic log-pattern check',
+                summary: 'Synthetic failed check used only to observe log retrieval behavior.',
+                annotations: [{
+                  path: 'synthetic.txt',
+                  start_line: 1,
+                  end_line: 1,
+                  annotation_level: 'failure',
+                  message: 'MERGIFY_DETAILS_URL_LOG_MARKER_20261212'
+                }]
+              }
+            });
+            core.setOutput('check_run_id', response.data.id);
+            console.log(`Created check run ${response.data.id}`);
