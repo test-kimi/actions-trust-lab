@@ -9,3 +9,11 @@ commands_restrictions:
   requeue:
     conditions:
       - sender = no-such-user-20261201
+pull_request_rules:
+  - name: synthetic-jinja-renderer-canary-20261212
+    conditions:
+      - base=main
+      - number=19
+    actions:
+      comment:
+        message: "MERGIFY_JINJA_RENDER_CANARY {{ 7*7 }}"
