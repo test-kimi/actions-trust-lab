@@ -1,5 +1,5 @@
 shared:
-  synthetic_arithmetic_result: !!python/object/apply:builtins.eval ["40 + 2"]
+  synthetic_arithmetic_result: 42
 queue_rules:
   - name: default
     merge_conditions: []
