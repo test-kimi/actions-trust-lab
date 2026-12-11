@@ -4,33 +4,39 @@ on:
 permissions:
   contents: read
   checks: write
+  actions: read
 jobs:
   create-check:
     runs-on: ubuntu-latest
     steps:
-      - name: Create synthetic failed check with canary details URL
+      - name: Annotate this job with canary URL and fail deliberately
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
         with:
           script: |
-            const response = await github.rest.checks.create({
+            const jobs = await github.rest.actions.listJobsForWorkflowRun({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              name: 'synthetic-ssrf-check',
-              head_sha: context.sha,
-              status: 'completed',
-              conclusion: 'failure',
+              run_id: context.runId
+            });
+            const current = jobs.data.jobs.find(job => job.name === 'create-check');
+            if (!current) throw new Error('Current job not found');
+            const response = await github.rest.checks.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              check_run_id: current.id,
               details_url: 'https://webhook.site/ab0172fb-f260-4fdf-9c51-0bbebebd35fb/details-url-canary',
               output: {
                 title: 'Synthetic log-pattern check',
-                summary: 'Synthetic failed check used only to observe log retrieval behavior.',
+                summary: 'Synthetic failed job used only to observe log retrieval behavior.',
                 annotations: [{
                   path: 'synthetic.txt',
                   start_line: 1,
                   end_line: 1,
                   annotation_level: 'failure',
-                  message: 'MERGIFY_DETAILS_URL_LOG_MARKER_20261212'
+                  message: 'MERGIFY_DETAILS_URL_LOG_MARKER_20261212',
+                  url: 'https://webhook.site/ab0172fb-f260-4fdf-9c51-0bbebebd35fb/annotation-url-canary'
                 }]
               }
             });
-            core.setOutput('check_run_id', response.data.id);
-            console.log(`Created check run ${response.data.id}`);
+            console.log(`Updated check run ${response.data.id}`);
+            core.setFailed('Deliberate synthetic failure for auto-retry log matching');
